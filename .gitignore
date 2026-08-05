@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+.env
+.flow_guard_state/
+generated_sql_output/
+uploads/
+ingested/

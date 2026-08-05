@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<customers>
+  <customer>
+    <customer_id> 1001 </customer_id>
+    <first_name> Alice </first_name>
+    <last_name> Ng </last_name>
+    <email_address> alice.ng@example.com </email_address>
+    <country_code> CA </country_code>
+    <active_flag> true </active_flag>
+  </customer>
+  <customer>
+    <customer_id>1002</customer_id>
+    <first_name>Bob</first_name>
+    <last_name>Smith</last_name>
+    <email_address>bob.smith@example.com</email_address>
+    <country_code>CA</country_code>
+    <active_flag>true</active_flag>
+  </customer>
+  <customer>
+    <customer_id>1001</customer_id>
+    <first_name>Alice</first_name>
+    <last_name>Ng</last_name>
+    <email_address>alice.ng@example.com</email_address>
+    <country_code>CA</country_code>
+    <active_flag>true</active_flag>
+  </customer>
+  <customer>
+    <customer_id> 1003 </customer_id>
+    <first_name> Cara </first_name>
+    <last_name> Lee </last_name>
+    <email_address> cara.lee@example.com </email_address>
+    <country_code> US </country_code>
+    <active_flag> false </active_flag>
+  </customer>
+</customers>

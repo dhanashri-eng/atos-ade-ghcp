@@ -1,0 +1,6 @@
+column_name,data_type,nullable,description
+claim_id,bigint,false,Unique claim identifier
+policy_number,nvarchar(50),false,Policy reference number
+claim_status,nvarchar(30),false,Current claim status
+claim_amount,decimal(18;2),true,Claimed monetary amount
+received_date,date,false,Date the claim was received
