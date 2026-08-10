@@ -13,6 +13,7 @@ from starlette.routing import Route
 
 from gwam_dl_ingestion_automation.app.flow_guard import IngestionFlowGuard, IntakeRequest
 from gwam_dl_ingestion_automation.core.copilot_runtime import ask_source_intake_agent
+from gwam_dl_ingestion_automation.core.ingestion_config import build_ingestion_request, GENERATED_CONFIGS_ROOT, GENERATED_NOTEBOOKS_ROOT
 from gwam_dl_ingestion_automation.core.data_ingestion import get_ingested_file, ingest_csv
 from gwam_dl_ingestion_automation.core.file_intake import build_file_ingestion_plan
 from gwam_dl_ingestion_automation.core.xml_ingestion import ingest_xml
@@ -30,6 +31,7 @@ class IntakeBody(BaseModel):
 
 class ChatBody(BaseModel):
     message: str = Field(min_length=1)
+    source_type: str | None = None
 
 
 async def health(_: Request) -> JSONResponse:
@@ -46,14 +48,36 @@ async def demo_intake(request: Request) -> JSONResponse:
 
 async def chat(request: Request) -> JSONResponse:
     body = ChatBody.model_validate(await request.json())
-    match = re.fullmatch(r"\s*ingest\s+file\s+(.+?)\s*", body.message, flags=re.IGNORECASE)
-    if match:
-        try:
-            return JSONResponse({"agent": "file-ingestion", "plan": build_file_ingestion_plan(match.group(1)).to_dict()})
-        except ValueError as error:
-            raise HTTPException(status_code=400, detail=str(error)) from error
-    response = await asyncio.wait_for(ask_source_intake_agent(body.message), timeout=120)
-    return JSONResponse({"response": response})
+    try:
+        result = build_ingestion_request(body.message)
+        return JSONResponse(result.to_dict())
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+async def ingest_chat(request: Request) -> JSONResponse:
+    body = ChatBody.model_validate(await request.json())
+    try:
+        result = build_ingestion_request(body.message, body.source_type)
+        return JSONResponse(result.to_dict())
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+async def serve_config(request: Request) -> FileResponse:
+    filename = request.path_params["filename"]
+    candidate = (GENERATED_CONFIGS_ROOT / Path(filename)).resolve()
+    if not candidate.is_file() or not candidate.is_relative_to(GENERATED_CONFIGS_ROOT.resolve()):
+        raise HTTPException(status_code=404, detail="config not found")
+    return FileResponse(candidate, media_type="application/json", filename=candidate.name)
+
+
+async def serve_notebook(request: Request) -> FileResponse:
+    filename = request.path_params["filename"]
+    candidate = (GENERATED_NOTEBOOKS_ROOT / Path(filename)).resolve()
+    if not candidate.is_file() or not candidate.is_relative_to(GENERATED_NOTEBOOKS_ROOT.resolve()):
+        raise HTTPException(status_code=404, detail="notebook not found")
+    return FileResponse(candidate, media_type="text/plain", filename=candidate.name)
 
 
 async def upload_and_ingest(request: Request) -> JSONResponse:
@@ -97,5 +121,16 @@ async def home(_: Request) -> FileResponse:
     return FileResponse(UI_PAGE, media_type="text/html")
 
 
-app = Starlette(routes=[Route("/", home), Route("/health", health), Route("/api/demo/intake", demo_intake, methods=["POST"]), Route("/api/chat", chat, methods=["POST"]), Route("/api/files/ingest", upload_and_ingest, methods=["POST"]), Route("/api/xml/ingest", upload_xml_and_ingest, methods=["POST"]), Route("/api/ingested/{filename}", download_ingested)])
+app = Starlette(routes=[
+    Route("/", home),
+    Route("/health", health),
+    Route("/api/demo/intake", demo_intake, methods=["POST"]),
+    Route("/api/chat", chat, methods=["POST"]),
+    Route("/api/ingest-chat", ingest_chat, methods=["POST"]),
+    Route("/api/files/ingest", upload_and_ingest, methods=["POST"]),
+    Route("/api/xml/ingest", upload_xml_and_ingest, methods=["POST"]),
+    Route("/api/ingested/{filename}", download_ingested),
+    Route("/api/configs/{filename}", serve_config),
+    Route("/api/notebooks/{filename}", serve_notebook),
+])
 
